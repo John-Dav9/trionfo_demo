@@ -1,0 +1,34 @@
+# Trionfo : règles de sécurité à ajouter AU-DESSUS du bloc WordPress dans .htaccess (Apache)
+# (équivalents Nginx à demander à l'hébergeur si besoin)
+
+# HTTPS forcé
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Pas de listing de dossiers
+Options -Indexes
+
+# Fichiers sensibles ou inutiles
+<FilesMatch "^(wp-config\.php|wp-config-sample\.php|readme\.html|license\.txt|xmlrpc\.php|debug\.log|\.htaccess|\.user\.ini|.*\.(sql|gz|bak|zip|log|md))$">
+	Require all denied
+</FilesMatch>
+
+# Aucun PHP exécuté depuis les envois de fichiers
+<IfModule mod_rewrite.c>
+	RewriteRule ^wp-content/uploads/.*\.(php|phtml|phar)$ - [F,L,NC]
+	RewriteRule ^wp-content/(themes|plugins)/.*\.php$ - [F,L,NC]
+</IfModule>
+
+# En-têtes (HSTS seulement quand le HTTPS fonctionne)
+<IfModule mod_headers.c>
+	Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	Header always unset X-Powered-By
+</IfModule>
+
+# wp-config.php (production) :
+#   define( 'WP_DEBUG', false );  define( 'WP_DEBUG_LOG', false );  define( 'WP_DEBUG_DISPLAY', false );
+#   define( 'DISALLOW_FILE_EDIT', true );  define( 'FORCE_SSL_ADMIN', true );
+#   define( 'TRIONFO_PLACES_KEY', '...' );  // clé restreinte à l'API Places et à l'IP du serveur, jamais dans le front
+# Compte admin : identifiant non devinable, mot de passe fort, double authentification,
+# limitation des tentatives de connexion (extension ou pare-feu de l'hébergeur).
