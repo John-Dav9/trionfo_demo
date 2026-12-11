@@ -3,6 +3,8 @@
 	'use strict';
 	var KEY = 'trionfo_consent_v1';
 	var MAX_AGE = 1000 * 60 * 60 * 24 * 182; // 6 mois (recommandation CNIL).
+	var CFG = {};
+	try { CFG = JSON.parse((document.getElementById('trionfo-config') || {}).textContent || '{}') || {}; } catch (e) { CFG = {}; }
 
 	// Navigation mobile
 	var toggle = document.querySelector('.nav-toggle');
@@ -60,16 +62,17 @@
 			if (m.querySelector('iframe')) { return; }
 			var f = document.createElement('iframe');
 			f.src = m.getAttribute('data-map-src');
-			f.title = (window.TRIONFO && window.TRIONFO.mapTitle) || 'Google Maps';
+			f.title = CFG.mapTitle || 'Google Maps';
 			f.loading = 'lazy';
-			f.referrerPolicy = 'no-referrer-when-downgrade';
+			f.referrerPolicy = 'strict-origin-when-cross-origin';
 			m.innerHTML = '';
 			m.appendChild(f);
 		});
 	}
 	var analyticsLoaded = false;
 	function loadAnalytics() {
-		var src = window.TRIONFO && window.TRIONFO.analyticsSrc;
+		var src = CFG.analyticsSrc;
+		if (src && !/^https:\/\//.test(src) && src.charAt(0) !== '/') { return; }
 		if (!src || analyticsLoaded) { return; }
 		var s = document.createElement('script');
 		s.src = src; s.defer = true; document.head.appendChild(s);
